@@ -1,4 +1,4 @@
-# v3: alpha-beta with TT exact/lower/upper bounds, iterative deepening 1-12, 25000 nodes/move
+# v3
 import json,os,sys,urllib.request
 U=os.environ.get("MAKEFUN_ENV_URL") or sys.exit("no env")
 ST=[[] for _ in range(32)];JP=[[] for _ in range(32)]
@@ -14,16 +14,18 @@ for i in range(32):
 EM=[0]*32;EK=[0]*32
 for i in range(32):
  r=i//4;f=(i%4)*2+(r&1)
- EM[i]=100+r*7+(3-abs(f-3.5))*2
- EK[i]=230+(3-abs(r-3.5))*3+(3-abs(f-3.5))*3
+ adv=r*r
+ EM[i]=100+adv+(6 if r==0 else 0)+(3-abs(f-3.5))*2
+ EK[i]=235+(3-abs(r-3.5))*4+(3-abs(f-3.5))*4
 N=[0];LIM=25000;TT={}
 def ev(b):
- s=0
+ s=0;nm=0;nk=0
  for i,p in enumerate(b):
-  if p==1:s+=EM[i]
-  elif p==2:s+=EK[i]
-  elif p==3:s-=EM[31-i]
-  elif p==4:s-=EK[31-i]
+  if p==1:s+=EM[i];nm+=1
+  elif p==2:s+=EK[i];nk+=1
+  elif p==3:s-=EM[31-i];nm-=1
+  elif p==4:s-=EK[31-i];nk-=1
+ if nm+2*nk>0:s+=4
  return s
 def _cap(b,i,p,side,path,taken,caps):
  anyc=False
@@ -91,7 +93,10 @@ def sr(b,side,depth,alpha,beta,ply):
   v=ev(b) if side==1 else -ev(b)
   TT[key]=(v,0);return v
  ao=alpha
- ms.sort(key=lambda mc:-len(mc[1]))
+ def ordkey(mc):
+  caps=mc[1]
+  return -sum(b[m]*10+1 for m in caps)
+ ms.sort(key=ordkey)
  best=-10**9
  for path,caps in ms:
   v=-sr(mv(b,path,caps),3 if side==1 else 1,depth-1,-beta,-alpha,ply+1)
